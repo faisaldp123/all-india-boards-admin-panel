@@ -31,6 +31,7 @@ import PageHeader from "@/components/admin/PageHeader";
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState([]);
   const [images, setImages] = useState([]);
   const [existingImages, setExistingImages] = useState([]);
   const [open, setOpen] = useState(false);
@@ -73,7 +74,7 @@ export default function ProductsPage() {
   // 🔐 Protect Route
   useEffect(() => {
     const token = localStorage.getItem("adminToken");
-    if (!token) router.push("/login");
+    if (!token) router.replace("/");
   }, [router]);
 
   // ================= FETCH =================
@@ -95,9 +96,19 @@ export default function ProductsPage() {
     }
   };
 
+  const fetchBrands = async () => {
+    try {
+      const res = await API.get("/brands");
+      setBrands(res.data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     fetchProducts();
     fetchCategories();
+    fetchBrands();
   }, []);
 
   // ================= CLOUDINARY =================
@@ -239,14 +250,14 @@ export default function ProductsPage() {
         <DialogContent>
           <Grid container spacing={2} mt={1}>
             {/* BASIC */}
-            <Grid item xs={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField fullWidth label="Name"
                 value={newProduct.name}
                 onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
               />
             </Grid>
 
-            <Grid item xs={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
   select
   fullWidth
@@ -264,42 +275,53 @@ export default function ProductsPage() {
               </TextField>
             </Grid>
 
-            <Grid item xs={6}>
-              <TextField fullWidth label="Brand"
-                value={newProduct.brand}
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField
+                select
+                fullWidth
+                label="Brand"
+                value={newProduct.brand || ""}
                 onChange={(e) => setNewProduct({ ...newProduct, brand: e.target.value })}
-              />
+              >
+                <MenuItem value="">No brand</MenuItem>
+                {newProduct.brand && !brands.some((brand) => brand.name === newProduct.brand) && (
+                  <MenuItem value={newProduct.brand}>{newProduct.brand} (existing)</MenuItem>
+                )}
+                {brands.map((brand) => (
+                  <MenuItem key={brand._id} value={brand.name}>{brand.name}</MenuItem>
+                ))}
+              </TextField>
             </Grid>
 
-            <Grid item xs={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField fullWidth label="Model Number"
                 value={newProduct.modelNumber}
                 onChange={(e) => setNewProduct({ ...newProduct, modelNumber: e.target.value })}
               />
             </Grid>
 
-            <Grid item xs={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField type="number" fullWidth label="Price"
                 value={newProduct.price}
                 onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
               />
             </Grid>
 
-            <Grid item xs={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField type="number" fullWidth label="Stock"
                 value={newProduct.stock}
                 onChange={(e) => setNewProduct({ ...newProduct, stock: e.target.value })}
               />
             </Grid>
 
-            <Grid item xs={12}>
+            <Grid size={12}>
               <TextField multiline rows={2} fullWidth label="Description"
                 value={newProduct.description}
                 onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
               />
             </Grid>
 
-            <Grid item xs={12}>
+            <Grid size={12}>
               <input
   type="file"
   multiple
@@ -316,7 +338,7 @@ export default function ProductsPage() {
   }}
 />
             </Grid>
-<Grid item xs={12}>
+<Grid size={12}>
   <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mt: 1 }}>
     {existingImages.map((url, i) => (
       <img key={`saved-${i}`} src={url} alt="Current product" width={70} height={70} style={{ borderRadius: 8, objectFit: "cover", border: "1px solid #ddd" }} />
@@ -344,7 +366,7 @@ export default function ProductsPage() {
             <Typography variant="h6">Specifications</Typography>
 
             {["boardNumber","compatibleBrand","screenSize","resolution","panelType","ports"].map((field) => (
-              <Grid item xs={6} key={field}>
+              <Grid size={{ xs: 12, sm: 6 }} key={field}>
                 <TextField fullWidth label={field}
                   value={newProduct[field] || ""}
                   onChange={(e) => setNewProduct({ ...newProduct, [field]: e.target.value })}
@@ -357,33 +379,33 @@ export default function ProductsPage() {
             {/* SEO */}
             <Typography variant="h6">SEO</Typography>
 
-            <Grid item xs={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField fullWidth label="Meta Title"
                 value={newProduct.metaTitle}
                 onChange={(e) => setNewProduct({ ...newProduct, metaTitle: e.target.value })}
               />
             </Grid>
 
-            <Grid item xs={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField fullWidth label="Site URL"
                 value={newProduct.siteUrl}
                 onChange={(e) => setNewProduct({ ...newProduct, siteUrl: e.target.value })}
               />
             </Grid>
 
-            <Grid item xs={12}>
+            <Grid size={12}>
               <TextField multiline rows={2} fullWidth label="Meta Description"
                 value={newProduct.metaDescription}
                 onChange={(e) => setNewProduct({ ...newProduct, metaDescription: e.target.value })}
               />
             </Grid>
-            <Grid item xs={12} sx={{ display: "flex", gap: 2 }}>
+            <Grid size={12} sx={{ display: "flex", gap: 2 }}>
               <label><input type="checkbox" checked={newProduct.isNewArrival} onChange={(e) => setNewProduct({ ...newProduct, isNewArrival: e.target.checked })} /> New arrival</label>
               <label><input type="checkbox" checked={newProduct.isBestSeller} onChange={(e) => setNewProduct({ ...newProduct, isBestSeller: e.target.checked })} /> Best seller</label>
             </Grid>
 
             {error && (
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <Typography color="error">{error}</Typography>
               </Grid>
             )}

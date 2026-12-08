@@ -23,7 +23,7 @@ export default function CategoriesPage() {
   const fetchCategories = async () => {
     try { setCategories((await API.get("/categories")).data); } catch { setError("Could not load categories"); }
   };
-  useEffect(() => { if (!localStorage.getItem("adminToken")) router.push("/login"); }, [router]);
+  useEffect(() => { if (!localStorage.getItem("adminToken")) router.replace("/"); }, [router]);
   useEffect(() => { fetchCategories(); }, []);
 
   const close = () => { setOpen(false); setEditingId(null); setForm(emptyForm); setFile(null); setError(""); };
