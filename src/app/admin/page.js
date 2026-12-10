@@ -170,10 +170,16 @@ export default function Dashboard() {
               Monthly Revenue
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Revenue trend over time
+              Revenue from paid orders by month
             </Typography>
             <Box sx={{ height: { xs: 230, sm: 280 }, minWidth: 0 }}>
-              <RevenueChart data={monthlyRevenue} />
+              <RevenueChart
+                data={monthlyRevenue}
+                error={statsError}
+                unavailable={
+                  !statsError && !Array.isArray(stats?.monthlyRevenue)
+                }
+              />
             </Box>
           </Paper>
         </Grid>
@@ -253,8 +259,15 @@ export default function Dashboard() {
         </Grid>
         <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
           <LowStock
-            products={stats?.lowStockProducts || []}
+            products={
+              Array.isArray(stats?.lowStockProducts)
+                ? stats.lowStockProducts
+                : []
+            }
             error={statsError}
+            unavailable={
+              !statsError && !Array.isArray(stats?.lowStockProducts)
+            }
           />
         </Grid>
       </Grid>
