@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import API from "@/lib/api";
 
 import {
@@ -25,6 +25,24 @@ import {
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import PageHeader from "@/components/admin/PageHeader";
+
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (character) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+
+const formatCurrency = (value) =>
+  `₹${(Number(value) || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
@@ -53,10 +71,56 @@ export default function OrdersPage() {
 
   const handlePrint = (order) => {
     const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      window.alert("Allow pop-ups to print this invoice.");
+      return;
+    }
+
+    const orderId = order._id || "N/A";
+    const customer = order.userId && typeof order.userId === "object"
+      ? order.userId
+      : {};
+    const address = order.shippingAddress || {};
+    const orderDate = new Date(order.createdAt);
+    const formattedDate =
+      order.createdAt && !Number.isNaN(orderDate.getTime())
+        ? orderDate.toLocaleString("en-IN")
+        : "N/A";
+    const cityLine = [
+      [address.city, address.state].filter(Boolean).join(", "),
+      address.pincode,
+    ]
+      .filter(Boolean)
+      .join(" - ");
+    const products = Array.isArray(order.products) ? order.products : [];
+    const discountAmount =
+      Number(order.discountAmount || order.promotion?.discountAmount) || 0;
+    const subtotalAmount =
+      Number(order.subtotalPrice) ||
+      Number(order.totalPrice || 0) + discountAmount;
+    const productRows = products.length
+      ? products
+          .map((product) => {
+            const name =
+              product.name || product.productId?.name || "Product";
+            const quantity = Number(product.quantity) || 0;
+            const price = Number(product.price) || 0;
+
+            return `
+              <tr>
+                <td style="font-weight: 500;">${escapeHtml(name)}</td>
+                <td>${formatCurrency(price)}</td>
+                <td>${escapeHtml(quantity)}</td>
+                <td>${formatCurrency(price * quantity)}</td>
+              </tr>`;
+          })
+          .join("")
+      : '<tr><td colspan="4">No items were recorded for this order.</td></tr>';
+
     printWindow.document.write(`
       <html>
         <head>
-          <title>Order Invoice - #${order._id.slice(-6).toUpperCase()}</title>
+          <title>Order Invoice - #${escapeHtml(orderId)}</title>
           <style>
             body { font-family: 'Inter', Arial, sans-serif; padding: 30px; color: #111; line-height: 1.6; }
             .header { display: flex; justify-content: space-between; border-bottom: 2px solid #111; padding-bottom: 15px; margin-bottom: 25px; }
@@ -66,7 +130,8 @@ export default function OrdersPage() {
             .table { width: 100%; border-collapse: collapse; margin-top: 15px; margin-bottom: 15px; }
             .table th, .table td { border: 1px solid #eee; padding: 12px; text-align: left; }
             .table th { background-color: #f9f9f9; font-weight: 600; }
-            .total { text-align: right; font-size: 20px; font-weight: 700; margin-top: 20px; padding-top: 10px; border-top: 1px solid #111; }
+            .totals { margin-top: 20px; text-align: right; }
+            .total { text-align: right; font-size: 20px; font-weight: 700; margin-top: 10px; padding-top: 10px; border-top: 1px solid #111; }
             .footer { text-align: center; margin-top: 60px; font-size: 12px; color: #666; border-top: 1px solid #eee; padding-top: 15px; }
             @media print {
               body { padding: 0; }
@@ -77,28 +142,28 @@ export default function OrdersPage() {
           <div class="header">
             <div>
               <div class="title">ALL INDIA BOARDS</div>
-              <div style="margin-top: 5px; color: #555;">Order ID: #${order._id}</div>
-              <div>Date: ${new Date(order.createdAt).toLocaleString()}</div>
+              <div style="margin-top: 5px; color: #555;">Order ID: #${escapeHtml(orderId)}</div>
+              <div>Date: ${escapeHtml(formattedDate)}</div>
             </div>
             <div style="text-align: right;">
               <div style="font-weight: 800; font-size: 18px; letter-spacing: 0.05em;">INVOICE</div>
-              <div style="margin-top: 5px;">Payment: ${order.paymentMethod} (${order.paymentStatus})</div>
-              <div>Status: ${order.orderStatus}</div>
+              <div style="margin-top: 5px;">Payment: ${escapeHtml(`${order.paymentMethod || "N/A"} (${order.paymentStatus || "N/A"})`)}</div>
+              <div>Status: ${escapeHtml(order.orderStatus || "Pending")}</div>
             </div>
           </div>
           
           <div class="details">
             <div style="width: 48%;">
               <div class="section-title">Customer Details</div>
-              <div><strong>Email:</strong> \${order.userId?.email || 'N/A'}</div>
-              <div><strong>Name:</strong> \${order.userId?.name || 'N/A'}</div>
+              <div><strong>Email:</strong> ${escapeHtml(customer.email || "N/A")}</div>
+              <div><strong>Name:</strong> ${escapeHtml(customer.name || address.fullName || "N/A")}</div>
             </div>
             <div style="width: 48%;">
               <div class="section-title">Shipping Address</div>
-              <div><strong>Name:</strong> \${order.shippingAddress?.fullName || 'N/A'}</div>
-              <div><strong>Phone:</strong> \${order.shippingAddress?.phone || 'N/A'}</div>
-              <div><strong>Address:</strong> \${order.shippingAddress?.address || 'N/A'}</div>
-              <div>\${order.shippingAddress?.city || ''}, \${order.shippingAddress?.state || ''} - \${order.shippingAddress?.pincode || ''}</div>
+              <div><strong>Name:</strong> ${escapeHtml(address.fullName || "N/A")}</div>
+              <div><strong>Phone:</strong> ${escapeHtml(address.phone || "N/A")}</div>
+              <div><strong>Address:</strong> ${escapeHtml(address.address || "N/A")}</div>
+              <div>${escapeHtml(cityLine || "N/A")}</div>
             </div>
           </div>
 
@@ -113,19 +178,14 @@ export default function OrdersPage() {
               </tr>
             </thead>
             <tbody>
-              \${order.products.map(p => \`
-                <tr>
-                  <td style="font-weight: 500;">\${p.name}</td>
-                  <td>₹\${p.price}</td>
-                  <td>\${p.quantity}</td>
-                  <td>₹\${p.price * p.quantity}</td>
-                </tr>
-              \`).join('')}
+              ${productRows}
             </tbody>
           </table>
 
-          <div class="total">
-            Total Amount: ₹\${order.totalPrice}
+          <div class="totals">
+            <div>Subtotal: ${formatCurrency(subtotalAmount)}</div>
+            ${discountAmount > 0 ? `<div>Offer (${escapeHtml(order.promotion?.title || "Promotion")}): −${formatCurrency(discountAmount)}</div>` : ""}
+            <div class="total">Total Amount: ${formatCurrency(order.totalPrice)}</div>
           </div>
 
           <div class="footer">
@@ -135,8 +195,8 @@ export default function OrdersPage() {
           <script>
             window.onload = function() {
               window.print();
-              setTimeout(function() { window.close(); }, 500);
             };
+            window.onafterprint = function() { window.close(); };
           </script>
         </body>
       </html>
@@ -178,10 +238,10 @@ export default function OrdersPage() {
             </TableHead>
 
             <TableBody>
-              {orders.map((order) => (
-                <>
+              {orders.map((order, index) => (
+                <Fragment key={order._id || index}>
                   {/* MAIN ROW */}
-                  <TableRow key={order._id}>
+                  <TableRow>
                     <TableCell>
                       <IconButton
                         onClick={() =>
@@ -269,7 +329,7 @@ export default function OrdersPage() {
                           </Box>
 
                           {/* SHIPPING */}
-                          <Typography sx={{ mt: 2 }} variant="subtitle1" sx={{ fontWeight: 600 }}>
+                          <Typography sx={{ mt: 2, fontWeight: 600 }} variant="subtitle1">
                             Shipping Address:
                           </Typography>
 
@@ -289,7 +349,7 @@ export default function OrdersPage() {
                           </Typography>
 
                           {/* DATE */}
-                          <Typography sx={{ mt: 2 }} variant="body2" sx={{ fontWeight: 600 }}>
+                          <Typography sx={{ mt: 2, fontWeight: 600 }} variant="body2">
                             Order Date:{" "}
                             <span style={{ fontWeight: 400 }}>
                               {new Date(order.createdAt).toLocaleString()}
@@ -300,7 +360,7 @@ export default function OrdersPage() {
                       </Collapse>
                     </TableCell>
                   </TableRow>
-                </>
+                </Fragment>
               ))}
             </TableBody>
           </Table></TableContainer>
