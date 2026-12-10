@@ -230,7 +230,7 @@ export default function OrdersPage() {
               <TableRow>
                 <TableCell />
                 <TableCell>Order ID</TableCell>
-                <TableCell>User</TableCell>
+                <TableCell>Customer</TableCell>
                 <TableCell>Total</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell>Payment</TableCell>
@@ -259,7 +259,14 @@ export default function OrdersPage() {
                     <TableCell>{order._id.slice(-6)}</TableCell>
 
                     <TableCell>
-                      {order.userId?.email}
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {order.userId?.name ||
+                          order.shippingAddress?.fullName ||
+                          "N/A"}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {order.userId?.email || "No account email"}
+                      </Typography>
                     </TableCell>
 
                     <TableCell>₹{order.totalPrice}</TableCell>
